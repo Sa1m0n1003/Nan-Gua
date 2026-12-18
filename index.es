@@ -6,8 +6,8 @@ import PropTypes from 'prop-types'
  *
  * 原理：
  *  1. 查询已有舰娘信息 —— 读取 poi 数据存储（与「舰娘信息」插件同一数据源）：
- *       info.ships    玩家已有舰娘（含当前运 api_lucky[0]、火力 api_karyoku[0]、雷装 api_raisou[0]）
- *       const.$ships  舰娘图鉴数据（名称、基础运、舰种）
+ *       info.ships    玩家已有舰娘（含当前运 api_lucky[0]、近代化改修加成 api_kyouka）
+ *       const.$ships  舰娘图鉴数据（名称、基础运、基础火力 api_houg、基础雷装 api_raig、舰种）
  *       const.$stypes 舰种名称
  *       info.fleets   舰队编成（用于识别当前旗舰）
  *  2. 根据「运」值计算「额外捞船」：
@@ -337,8 +337,14 @@ class PumpkinKeepShip extends React.Component {
       const m = masterShips[s.api_ship_id] || {}
       const st = (stypeNames && stypeNames[m.api_stype]) || {}
       const luck = s.api_lucky ? s.api_lucky[0] : s.api_luck ? s.api_luck[0] : 0
-      const firepower = s.api_karyoku ? s.api_karyoku[0] : 0 // 火力（含改修/近代化加成）
-      const torpedo = s.api_raisou ? s.api_raisou[0] : 0 // 雷装
+      // 火力/雷装取「裸装」值（不含装备）：master 基础值 + 近代化改修加成。
+      // 与「舰娘信息」插件的原始数值算法一致：火力 = api_houg[0] + kyouka[0]，
+      // 雷装 = api_raig[0] + kyouka[1]（api_kyouka: 0=火力 1=雷装 2=对空 3=装甲 4=运）。
+      const kyouka = s.api_kyouka || []
+      const hougBase = m.api_houg ? m.api_houg[0] : m.api_karyoku ? m.api_karyoku[0] : 0
+      const raigBase = m.api_raig ? m.api_raig[0] : m.api_raisou ? m.api_raisou[0] : 0
+      const firepower = hougBase + (kyouka[0] || 0) // 火力（不含装备）
+      const torpedo = raigBase + (kyouka[1] || 0) // 雷装（不含装备）
       return {
         id: s.api_id,
         shipId: s.api_ship_id,
